@@ -1,0 +1,51 @@
+{# my_attendance.html - a student's own attendance with subject / date-range filters. #}
+{% extends "base.html" %}
+{% block title %}My attendance | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">MY RECORDS</div><h1>My attendance</h1><p class="muted">{{ student.full_name }} ({{ student.roll_number }}). If a record looks wrong, tell your teacher or the university office — you cannot edit it yourself.</p></div>
+  {% if student_can_export %}<a class="btn btn-primary" href="{% url 'export_my_summary' %}">↓ Download my summary (CSV)</a>{% endif %}
+</div>
+
+<div class="content-card">
+  <form method="get" class="filter-grid student-filters">
+    <div class="field-group"><label for="id_subject">Subject</label>{{ form.subject }}</div>
+    <div class="field-group"><label for="id_date_from">From date</label>{{ form.date_from }}</div>
+    <div class="field-group"><label for="id_date_to">To date</label>{{ form.date_to }}</div>
+    <div class="filter-button"><button class="btn btn-secondary" type="submit">Apply</button></div>
+  </form>
+</div>
+
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-top"><span>Total classes</span></div><div class="stat-value">{{ total }}</div></div>
+  <div class="stat-card"><div class="stat-top"><span>Present</span></div><div class="stat-value">{{ present }}</div></div>
+  <div class="stat-card"><div class="stat-top"><span>Absent</span></div><div class="stat-value">{{ absent }}</div></div>
+  <div class="stat-card"><div class="stat-top"><span>Attendance</span></div><div class="stat-value">{{ percentage }}%</div></div>
+</div>
+
+<div class="content-card">
+  <div class="section-heading"><div><h2>Subject-wise summary</h2></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>Total</th><th>Percentage</th></tr></thead>
+    <tbody>
+    {% for row in subject_rows %}
+      <tr><td><strong>{{ row.label }}</strong><small>{{ row.sublabel }}</small></td><td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.total }}</td>
+      <td><span class="pill {% if row.is_low %}pill-red{% else %}pill-green{% endif %}">{{ row.percentage }}%</span></td></tr>
+    {% empty %}<tr><td colspan="5" class="table-empty">No records.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="content-card">
+  <div class="section-heading"><div><h2>History</h2></div></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Subject</th><th>Date</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+      <tr><td><strong>{{ r.subject.name }}</strong><small>{{ r.subject.code }}</small></td><td>{{ r.date|date:"d M Y" }}</td>
+      <td><span class="pill {% if r.status == 'P' %}pill-green{% else %}pill-red{% endif %}">{{ r.get_status_display }}</span></td></tr>
+    {% empty %}<tr><td colspan="3" class="table-empty">No attendance records available.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+{% endblock %}

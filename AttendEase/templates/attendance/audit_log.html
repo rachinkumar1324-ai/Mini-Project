@@ -1,0 +1,29 @@
+{# audit_log.html - Admin page showing important system events. #}
+{% extends "base.html" %}
+{% block title %}Audit log | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">SECURITY</div><h1>Audit log</h1><p class="muted">Sign-ins, account changes, attendance edits, imports and exports (latest 200).</p></div>
+</div>
+<div class="content-card">
+  <form method="get" class="toolbar">
+    <select name="action">
+      <option value="">All actions</option>
+      {% for a in actions %}<option value="{{ a }}" {% if a == selected_action %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-secondary" type="submit">Filter</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        <tr><td>{{ e.created_at|date:"d M Y, H:i" }}</td><td>{{ e.username|default:"-" }}</td><td><span class="code-chip">{{ e.action }}</span></td><td>{{ e.details }}</td></tr>
+      {% empty %}
+        <tr><td colspan="4" class="table-empty">No log entries yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

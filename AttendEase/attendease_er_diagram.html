@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AttendEase — Traditional ER Diagram</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f3f6fa;
+      color: #17243b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body { margin: 0; }
+
+    header {
+      position: sticky;
+      z-index: 1;
+      top: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 20px;
+      background: rgba(255, 255, 255, 0.96);
+      border-bottom: 1px solid #dce4ef;
+      box-shadow: 0 2px 10px rgba(23, 36, 59, 0.06);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 650;
+    }
+
+    .controls { display: flex; gap: 8px; }
+
+    button {
+      padding: 7px 12px;
+      border: 1px solid #cbd6e5;
+      border-radius: 6px;
+      background: #fff;
+      color: #243650;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    button:hover { background: #edf3fa; }
+
+    main {
+      width: min(100%, 1840px);
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .diagram {
+      overflow: auto;
+      border: 1px solid #dce4ef;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 5px 24px rgba(23, 36, 59, 0.07);
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 760px;
+      transform-origin: top left;
+    }
+
+    .subtitle {
+      margin: 0 0 12px;
+      color: #52637a;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; }
+      h1 { font-size: 16px; }
+      main { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AttendEase · Traditional ER Diagram</h1>
+    <div class="controls" aria-label="Diagram zoom controls">
+      <button id="zoomOut" type="button" aria-label="Zoom out">−</button>
+      <button id="zoomReset" type="button">Reset zoom</button>
+      <button id="zoomIn" type="button" aria-label="Zoom in">+</button>
+    </div>
+  </header>
+  <main>
+    <p class="subtitle">Rectangles are entities, ovals are attributes, and diamonds show relationships with endpoint cardinalities. Scroll to view the full diagram; use the zoom controls for detail.</p>
+    <div class="diagram">
+      <svg id="erDiagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 6530" role="img" aria-labelledby="diagramTitle diagramDescription">
+        <title id="diagramTitle">AttendEase traditional entity relationship diagram</title>
+        <desc id="diagramDescription">Ten entities with oval attributes, a relationship key, and a connected entity overview.</desc>
+      </svg>
+    </div>
+  </main>
+  <script>
+    const entities = [
+      { name: "UserAccount", attributes: ["id (PK)", "username (UQ)", "password_hash", "salt", "role", "is_active", "created_at"] },
+      { name: "Department", attributes: ["id (PK)", "name (UQ)", "code (UQ)"] },
+      { name: "AcademicTerm", attributes: ["id (PK)", "name (UQ)", "start_date", "end_date", "is_current"] },
+      { name: "ClassSection", attributes: ["id (PK)", "name (UQ)", "department_id (FK)", "term_id (FK)"] },
+      { name: "Subject", attributes: ["id (PK)", "name", "code (UQ)", "department_id (FK)"] },
+      { name: "Staff", attributes: ["id (PK)", "account_id (FK, UQ)", "employee_id (UQ)", "full_name", "email", "phone", "department_id (FK)", "is_active"] },
+      { name: "Student", attributes: ["id (PK)", "account_id (FK, UQ)", "roll_number (UQ)", "full_name", "email", "phone", "department_id (FK)", "class_section_id (FK)", "is_active"] },
+      { name: "TeachingAssignment", attributes: ["id (PK)", "staff_id (FK)", "class_section_id (FK)", "subject_id (FK)"] },
+      { name: "Attendance", attributes: ["id (PK)", "student_id (FK)", "subject_id (FK)", "class_section_id (FK)", "date", "status", "marked_by_id (FK)", "updated_at"] },
+      { name: "AuditLog", attributes: ["id (PK)", "account_id (FK)", "username", "action", "details", "created_at"] }
+    ];
+
+    const relationships = [
+      ["Department", "has", "ClassSection", "0..1", "M"],
+      ["AcademicTerm", "contains", "ClassSection", "0..1", "M"],
+      ["Department", "offers", "Subject", "0..1", "M"],
+      ["Department", "includes", "Staff", "0..1", "M"],
+      ["Department", "includes", "Student", "0..1", "M"],
+      ["ClassSection", "enrolls", "Student", "0..1", "M"],
+      ["UserAccount", "profile", "Staff", "0..1", "0..1"],
+      ["UserAccount", "profile", "Student", "0..1", "0..1"],
+      ["Staff", "assigned", "TeachingAssignment", "1", "M"],
+      ["ClassSection", "taught in", "TeachingAssignment", "1", "M"],
+      ["Subject", "for", "TeachingAssignment", "1", "M"],
+      ["Student", "has records", "Attendance", "1", "M"],
+      ["Subject", "recorded for", "Attendance", "1", "M"],
+      ["ClassSection", "section for", "Attendance", "0..1", "M"],
+      ["UserAccount", "marked by", "Attendance", "0..1", "M"],
+      ["UserAccount", "performs", "AuditLog", "0..1", "M"]
+    ];
+
+    const svg = document.getElementById("erDiagram");
+    const NS = "http://www.w3.org/2000/svg";
+    const colors = {
+      ink: "#26364d",
+      line: "#94a6bc",
+      card: "#f8fafd",
+      cardBorder: "#d8e1ec",
+      entity: "#eaf1fa",
+      entityBorder: "#45678f",
+      attribute: "#fff",
+      attributeBorder: "#7d91aa",
+      relationship: "#fff4d8",
+      relationshipBorder: "#b88a30",
+      heading: "#243b5a",
+      muted: "#60718a"
+    };
+
+    function element(tag, attributes, parent = svg) {
+      const node = document.createElementNS(NS, tag);
+      Object.entries(attributes).forEach(([key, value]) => node.setAttribute(key, value));
+      parent.appendChild(node);
+      return node;
+    }
+
+    function text(parent, x, y, value, options = {}) {
+      const node = element("text", {
+        x, y,
+        "text-anchor": options.anchor || "middle",
+        "font-family": "Segoe UI, Arial, sans-serif",
+        "font-size": options.size || 15,
+        "font-weight": options.weight || 400,
+        fill: options.fill || colors.ink
+      }, parent);
+      node.textContent = value;
+      return node;
+    }
+
+    function roundedLabel(parent, x, y, label, width, height, size = 13) {
+      element("rect", {
+        x, y, width, height, rx: 8,
+        fill: "#fff",
+        stroke: colors.entityBorder,
+        "stroke-width": 1.5
+      }, parent);
+      const parts = label === "TeachingAssignment" ? ["Teaching", "Assignment"]
+        : label === "ClassSection" ? ["Class", "Section"]
+        : label === "UserAccount" ? ["User", "Account"]
+        : [label];
+      const lineHeight = 15;
+      const startY = y + height / 2 - ((parts.length - 1) * lineHeight) / 2 + 5;
+      parts.forEach((part, index) => text(parent, x + width / 2, startY + index * lineHeight, part, { size, weight: 600 }));
+    }
+
+    function drawEntity(entity, index) {
+      const col = index % 3;
+      const row = Math.floor(index / 3);
+      const x = 20 + col * 590;
+      const y = 110 + row * 900;
+      const group = element("g", { "aria-label": entity.name + " entity" });
+
+      element("rect", {
+        x, y, width: 580, height: 860, rx: 14,
+        fill: colors.card,
+        stroke: colors.cardBorder,
+        "stroke-width": 1.5
+      }, group);
+
+      text(group, x + 290, y + 34, "ENTITY", { size: 12, weight: 700, fill: colors.muted });
+      element("rect", {
+        x: x + 170, y: y + 54, width: 240, height: 86, rx: 3,
+        fill: colors.entity,
+        stroke: colors.entityBorder,
+        "stroke-width": 2.5
+      }, group);
+      text(group, x + 290, y + 106, entity.name, { size: entity.name.length > 15 ? 17 : 20, weight: 700 });
+
+      const columns = [
+        entity.attributes.filter((_, attributeIndex) => attributeIndex % 2 === 0),
+        entity.attributes.filter((_, attributeIndex) => attributeIndex % 2 === 1)
+      ];
+      const centers = [x + 145, x + 435];
+      const rowY = y + 232;
+      const rowStep = 112;
+      const busY = y + 177;
+      const lastRowY = rowY + (Math.max(columns[0].length, columns[1].length) - 1) * rowStep;
+      element("path", {
+        d: `M ${x + 290} ${y + 140} V ${busY} H ${centers[1]} M ${centers[0]} ${busY} H ${x + 290} M ${centers[0]} ${busY} V ${lastRowY - 29} M ${centers[1]} ${busY} V ${lastRowY - 29}`,
+        fill: "none",
+        stroke: colors.line,
+        "stroke-width": 1.25
+      }, group);
+
+      columns.forEach((items, columnIndex) => {
+        items.forEach((attribute, rowIndex) => {
+          const cy = rowY + rowIndex * rowStep;
+          element("ellipse", {
+            cx: centers[columnIndex], cy, rx: 132, ry: 29,
+            fill: colors.attribute,
+            stroke: colors.attributeBorder,
+            "stroke-width": 1.5
+          }, group);
+          text(group, centers[columnIndex], cy + 5, attribute, {
+            size: attribute.length > 19 ? 12 : 14,
+            weight: attribute.includes("(PK)") ? 650 : 400
+          });
+        });
+      });
+    }
+
+    function drawRelationship(relation, index) {
+      const [left, label, right, leftCardinality, rightCardinality] = relation;
+      const col = index % 4;
+      const row = Math.floor(index / 4);
+      const x = 18 + col * 442;
+      const y = 3950 + row * 205;
+      const group = element("g", { "aria-label": `${left} ${label} ${right}` });
+      const boxY = y + 50;
+
+      roundedLabel(group, x + 8, boxY, left, 132, 70, 12);
+      roundedLabel(group, x + 300, boxY, right, 132, 70, 12);
+      element("line", {
+        x1: x + 140, y1: boxY + 35,
+        x2: x + 176, y2: boxY + 35,
+        stroke: colors.ink,
+        "stroke-width": 1.5
+      }, group);
+      element("line", {
+        x1: x + 266, y1: boxY + 35,
+        x2: x + 300, y2: boxY + 35,
+        stroke: colors.ink,
+        "stroke-width": 1.5
+      }, group);
+      text(group, x + 157, boxY + 21, leftCardinality, { size: 11, weight: 700, fill: colors.muted });
+      text(group, x + 283, boxY + 21, rightCardinality, { size: 11, weight: 700, fill: colors.muted });
+      element("polygon", {
+        points: `${x + 221},${boxY} ${x + 266},${boxY + 35} ${x + 221},${boxY + 70} ${x + 176},${boxY + 35}`,
+        fill: colors.relationship,
+        stroke: colors.relationshipBorder,
+        "stroke-width": 1.7
+      }, group);
+      const labelParts = label.split(" ");
+      if (labelParts.length > 1) {
+        text(group, x + 221, boxY + 32, labelParts[0], { size: 10, weight: 600 });
+        text(group, x + 221, boxY + 44, labelParts.slice(1).join(" "), { size: 10, weight: 600 });
+      } else {
+        text(group, x + 221, boxY + 39, label, { size: 10, weight: 600 });
+      }
+    }
+
+    function drawEntityConnections() {
+      const positions = {
+        UserAccount: { x: 180, y: 5100 },
+        Department: { x: 900, y: 5100 },
+        AcademicTerm: { x: 1620, y: 5100 },
+        Staff: { x: 180, y: 5520 },
+        ClassSection: { x: 900, y: 5520 },
+        Subject: { x: 1620, y: 5520 },
+        Student: { x: 180, y: 5940 },
+        TeachingAssignment: { x: 900, y: 5940 },
+        Attendance: { x: 1620, y: 5940 },
+        AuditLog: { x: 900, y: 6360 }
+      };
+      const specialRoutes = {
+        "UserAccount|Student": "M 50 5070 H 20 V 5920 H 50",
+        "UserAccount|Attendance": "M 50 5098 H 5 V 6025 H 1620 V 5980",
+        "UserAccount|AuditLog": "M 50 5090 H 35 V 6360 H 770",
+        "Student|Attendance": "M 310 5940 V 5850 H 1620 V 5900"
+      };
+      const graphLinks = relationships.map(([left, , right]) => [left, right]);
+
+      graphLinks.forEach(([left, right]) => {
+        const from = positions[left];
+        const to = positions[right];
+        const route = specialRoutes[`${left}|${right}`] || specialRoutes[`${right}|${left}`];
+        let d = route;
+
+        if (!d) {
+          const dx = to.x - from.x;
+          const dy = to.y - from.y;
+          const t = Math.min(
+            dx === 0 ? Infinity : 130 / Math.abs(dx),
+            dy === 0 ? Infinity : 40 / Math.abs(dy)
+          );
+          const x1 = from.x + dx * t;
+          const y1 = from.y + dy * t;
+          const x2 = to.x - dx * t;
+          const y2 = to.y - dy * t;
+          d = `M ${x1} ${y1} L ${x2} ${y2}`;
+        }
+
+        element("path", {
+          d,
+          fill: "none",
+          stroke: "#8397b0",
+          "stroke-width": 2.2,
+          "stroke-linecap": "round",
+          "stroke-linejoin": "round"
+        });
+      });
+
+      Object.entries(positions).forEach(([name, point]) => {
+        const group = element("g", { "aria-label": `${name} connected entity` });
+        element("rect", {
+          x: point.x - 130,
+          y: point.y - 40,
+          width: 260,
+          height: 80,
+          rx: 4,
+          fill: colors.entity,
+          stroke: colors.entityBorder,
+          "stroke-width": 2.5
+        }, group);
+        text(group, point.x, point.y + 6, name, {
+          size: name.length > 15 ? 16 : 19,
+          weight: 700
+        });
+      });
+    }
+
+    text(svg, 30, 55, "Entities and attributes", { anchor: "start", size: 24, weight: 700, fill: colors.heading });
+    text(svg, 30, 82, "Each entity is a rectangle; its attributes are individual ovals. PK = primary key, FK = foreign key, UQ = unique.", {
+      anchor: "start", size: 14, fill: colors.muted
+    });
+    entities.forEach(drawEntity);
+
+    element("line", {
+      x1: 30, y1: 3760, x2: 1770, y2: 3760,
+      stroke: colors.cardBorder, "stroke-width": 2
+    });
+    text(svg, 30, 3815, "Relationship map", { anchor: "start", size: 24, weight: 700, fill: colors.heading });
+    text(svg, 30, 3842, "Diamonds name each relationship; the labels beside the connecting lines show cardinality.", {
+      anchor: "start", size: 14, fill: colors.muted
+    });
+    relationships.forEach(drawRelationship);
+
+    element("line", {
+      x1: 30, y1: 4890, x2: 1770, y2: 4890,
+      stroke: colors.cardBorder, "stroke-width": 2
+    });
+    text(svg, 30, 4940, "Connected entity overview", { anchor: "start", size: 24, weight: 700, fill: colors.heading });
+    text(svg, 30, 4968, "Each rectangle appears once here; lines connect the same entity pairs detailed in the relationship map above.", {
+      anchor: "start", size: 14, fill: colors.muted
+    });
+    drawEntityConnections();
+
+    const noteY = 6500;
+    text(svg, 30, noteY, "Optional links: 0..1 means zero or one related record. The teaching assignment has a unique staff + class section + subject combination.", {
+      anchor: "start", size: 13, fill: colors.muted
+    });
+
+    let zoom = 1;
+    const updateZoom = () => {
+      svg.style.width = `${zoom * 100}%`;
+      svg.style.maxWidth = "none";
+    };
+    document.getElementById("zoomIn").addEventListener("click", () => {
+      zoom = Math.min(zoom + 0.15, 2.5);
+      updateZoom();
+    });
+    document.getElementById("zoomOut").addEventListener("click", () => {
+      zoom = Math.max(zoom - 0.15, 0.55);
+      updateZoom();
+    });
+    document.getElementById("zoomReset").addEventListener("click", () => {
+      zoom = 1;
+      svg.style.width = "100%";
+      svg.style.maxWidth = "none";
+    });
+  </script>
+</body>
+</html>

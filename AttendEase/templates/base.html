@@ -1,0 +1,81 @@
+{# base.html - the common page layout (top bar + side menu). Every other page "extends" this file. #}
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AttendEase{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+{# ---- Top bar: logo, user name and Log out button ---- #}
+<header class="topbar">
+  <a class="brand" href="{% url 'profile' %}"><span class="brand-icon">A</span> AttendEase</a>
+  {% if account %}
+  <div class="top-actions">
+    <span class="welcome">Hi, {{ account.username }} <span class="role-chip">{{ account.get_role_display }}</span></span>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <button class="btn btn-outline btn-small" type="submit">Log out</button>
+    </form>
+  </div>
+  {% endif %}
+</header>
+
+{% if account %}
+{% with page=request.resolver_match.url_name item=request.resolver_match.kwargs.item %}
+<div class="layout">
+
+  {# ---- Side menu: the links depend on the role of the signed-in user ---- #}
+  <aside class="sidebar">
+    <div class="nav-label">WORKSPACE</div>
+    <a href="{% url 'profile' %}" class="nav-link {% if page == 'profile' %}active{% endif %}">♙ <span>Profile</span></a>
+
+    {% if account.role == "admin" %}
+      <a href="{% url 'student_list' %}" class="nav-link {% if page == 'student_list' %}active{% endif %}">☰ <span>Students</span></a>
+      <a href="{% url 'staff_list' %}" class="nav-link {% if page == 'staff_list' %}active{% endif %}">☰ <span>Staff</span></a>
+      <div class="nav-label nav-gap">ACADEMIC SETUP</div>
+      <a href="{% url 'setup_list' 'departments' %}" class="nav-link {% if item == 'departments' %}active{% endif %}">▤ <span>Departments</span></a>
+      <a href="{% url 'setup_list' 'terms' %}" class="nav-link {% if item == 'terms' %}active{% endif %}">▤ <span>Academic terms</span></a>
+      <a href="{% url 'setup_list' 'classes' %}" class="nav-link {% if item == 'classes' %}active{% endif %}">▤ <span>Classes</span></a>
+      <a href="{% url 'setup_list' 'subjects' %}" class="nav-link {% if item == 'subjects' %}active{% endif %}">▤ <span>Subjects</span></a>
+      <a href="{% url 'setup_list' 'assignments' %}" class="nav-link {% if item == 'assignments' %}active{% endif %}">▤ <span>Teacher assignments</span></a>
+      <div class="nav-label nav-gap">ATTENDANCE</div>
+      <a href="{% url 'mark_attendance' %}" class="nav-link {% if page == 'mark_attendance' %}active{% endif %}">✓ <span>Mark attendance</span></a>
+      <a href="{% url 'reports' %}" class="nav-link {% if page == 'reports' %}active{% endif %}">▥ <span>Reports</span></a>
+      <a href="{% url 'import_export' %}" class="nav-link {% if page == 'import_export' %}active{% endif %}">⇅ <span>Import / Export</span></a>
+      <a href="{% url 'audit_log' %}" class="nav-link {% if page == 'audit_log' %}active{% endif %}">⌕ <span>Audit log</span></a>
+
+    {% elif account.role == "staff" %}
+      <a href="{% url 'student_list' %}" class="nav-link {% if page == 'student_list' %}active{% endif %}">☰ <span>My students</span></a>
+      <a href="{% url 'mark_attendance' %}" class="nav-link {% if page == 'mark_attendance' %}active{% endif %}">✓ <span>Mark attendance</span></a>
+      <a href="{% url 'reports' %}" class="nav-link {% if page == 'reports' %}active{% endif %}">▥ <span>Reports</span></a>
+      <a href="{% url 'import_export' %}" class="nav-link {% if page == 'import_export' %}active{% endif %}">⇅ <span>Import / Export</span></a>
+
+    {% else %}
+      <a href="{% url 'my_attendance' %}" class="nav-link {% if page == 'my_attendance' %}active{% endif %}">▥ <span>My attendance</span></a>
+    {% endif %}
+
+    <div class="sidebar-note"><strong>AttendEase</strong><p>Admin → Staff → Students. You only see what your role allows.</p></div>
+  </aside>
+
+  {# ---- Main area: flash messages, then the page content ---- #}
+  <main class="main-content">
+    {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endwith %}
+
+{% else %}
+{# Not signed in: only the login page uses this part #}
+<main class="public-content">
+  {% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}
+  {% block public_content %}{% endblock %}
+</main>
+{% endif %}
+
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

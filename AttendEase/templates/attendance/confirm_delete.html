@@ -1,0 +1,17 @@
+{# confirm_delete.html - "Are you sure?" page shown before deleting a setup item. #}
+{% extends "base.html" %}
+{% block title %}Confirm delete | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">CONFIRMATION</div><h1>Delete record</h1><p class="muted">Please confirm before continuing.</p></div>
+</div>
+<div class="content-card delete-card">
+  <div class="delete-symbol">!</div>
+  <h2>Are you sure?</h2>
+  <p>You are about to delete <strong>{{ object }}</strong>. This cannot be undone. Related records (for example attendance of a deleted subject) may also be deleted.</p>
+  <form method="post" class="form-actions">{% csrf_token %}
+    <a class="btn btn-secondary" href="{% if cancel_arg %}{% url cancel_url cancel_arg %}{% else %}{% url cancel_url %}{% endif %}">Cancel</a>
+    <button class="btn btn-danger" type="submit">Yes, delete</button>
+  </form>
+</div>
+{% endblock %}

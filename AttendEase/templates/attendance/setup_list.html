@@ -1,0 +1,29 @@
+{# setup_list.html - one generic table page for departments, terms, classes, subjects and assignments. #}
+{% extends "base.html" %}
+{% block title %}{{ title }} | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">ACADEMIC SETUP</div><h1>{{ title }}</h1><p class="muted">{{ help }}</p></div>
+  <a class="btn btn-primary" href="{% url 'setup_create' item %}">＋ Add {{ singular }}</a>
+</div>
+<div class="content-card">
+  <div class="table-wrap">
+    <table>
+      <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}<th>Actions</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          {% for c in row.cells %}<td>{{ c }}</td>{% endfor %}
+          <td><div class="actions">
+            <a class="action-link" href="{% url 'setup_edit' item row.pk %}">Edit</a>
+            <a class="action-link danger-link" href="{% url 'setup_delete' item row.pk %}">Delete</a>
+          </div></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="{{ headers|length|add:1 }}" class="table-empty">Nothing added yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

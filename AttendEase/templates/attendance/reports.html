@@ -1,0 +1,60 @@
+{# reports.html - filterable attendance records and grouped summaries with a chart. #}
+{% extends "base.html" %}
+{% block title %}Reports | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">ANALYTICS</div><h1>Reports</h1><p class="muted">Choose a report type, filter, and review. Red means below {{ low_limit }}%.</p></div>
+  <a class="btn btn-primary" href="{% url 'export_attendance' %}?{{ query_string }}">↓ Export records CSV</a>
+</div>
+
+<div class="content-card">
+  <form method="get" class="report-form">
+    <div class="field-group"><label for="id_report_type">Report</label>{{ form.report_type }}</div>
+    <div class="field-group"><label for="id_class_section">Class</label>{{ form.class_section }}</div>
+    <div class="field-group"><label for="id_subject">Subject</label>{{ form.subject }}</div>
+    <div class="field-group"><label for="id_date_from">From date</label>{{ form.date_from }}{% for e in form.date_from.errors %}<small class="text-danger">{{ e }}</small>{% endfor %}</div>
+    <div class="field-group"><label for="id_date_to">To date</label>{{ form.date_to }}{% for e in form.date_to.errors %}<small class="text-danger">{{ e }}</small>{% endfor %}</div>
+    <div class="field-group"><label for="id_search">Student</label>{{ form.search }}</div>
+    <div class="field-group check-group"><label for="id_low_only">{{ form.low_only }} {{ form.low_only.label }}</label></div>
+    <div class="filter-button"><button class="btn btn-secondary" type="submit">Apply</button></div>
+  </form>
+
+  {% if report_type == "records" %}
+    {# ---- Plain list of attendance records ---- #}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Student</th><th>Class</th><th>Subject</th><th>Date</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for r in records %}
+        <tr>
+          <td><strong>{{ r.student.full_name }}</strong><small>{{ r.student.roll_number }}</small></td>
+          <td>{{ r.class_section.name|default:"-" }}</td>
+          <td>{{ r.subject.code }} — {{ r.subject.name }}</td>
+          <td>{{ r.date|date:"d M Y" }}</td>
+          <td><span class="pill {% if r.status == 'P' %}pill-green{% else %}pill-red{% endif %}">{{ r.get_status_display }}</span></td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="table-empty">No records match your filters.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <div class="table-footer">{{ record_count }} record(s){% if record_count > 500 %} — showing the first 500, use Export for all{% endif %}</div>
+
+  {% else %}
+    {# ---- Grouped summary: table + chart ---- #}
+    {% if rows %}
+    <img class="chart-img" src="{% url 'report_chart' %}?{{ query_string }}" alt="Attendance percentage chart">
+    {% endif %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ report_type|capfirst }}</th><th>Present</th><th>Absent</th><th>Total</th><th>Attendance %</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td><strong>{{ row.label }}</strong>{% if row.sublabel %}<small>{{ row.sublabel }}</small>{% endif %}</td>
+          <td>{{ row.present }}</td><td>{{ row.absent }}</td><td>{{ row.total }}</td>
+          <td><span class="pill {% if row.is_low %}pill-red{% else %}pill-green{% endif %}">{{ row.percentage }}%</span></td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="table-empty">No data matches your filters.</td></tr>{% endfor %}
+      </tbody>
+    </table></div>
+    <div class="table-footer">{{ rows|length }} row(s)</div>
+  {% endif %}
+</div>
+{% endblock %}

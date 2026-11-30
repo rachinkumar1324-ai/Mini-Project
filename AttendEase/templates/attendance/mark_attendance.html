@@ -1,0 +1,63 @@
+{# mark_attendance.html - choose class + subject + date, then tick Present / Absent for each student. #}
+{% extends "base.html" %}
+{% load attendance_tags %}
+{% block title %}Mark attendance | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">CLASSROOM</div><h1>Mark attendance</h1><p class="muted">Choose a class, subject and date, then mark each student. Saving again corrects earlier entries.</p></div>
+</div>
+
+{# Step 1: choose class, subject and date (only the allowed ones are in the lists) #}
+<div class="content-card">
+  <form method="get" class="filter-grid mark-filters">
+    <div class="field-group"><label for="id_class">Class</label>
+      <select name="class_section" id="id_class" required>
+        <option value="">Choose a class</option>
+        {% for c in classes %}<option value="{{ c.pk }}" {% if selected_class.pk == c.pk %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field-group"><label for="id_subject">Subject</label>
+      <select name="subject" id="id_subject" required>
+        <option value="">Choose a subject</option>
+        {% for s in subjects %}<option value="{{ s.pk }}" {% if selected_subject.pk == s.pk %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>{% endfor %}
+      </select></div>
+    <div class="field-group"><label for="id_date">Date</label>
+      <input type="date" name="date" id="id_date" value="{{ selected_date|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" required></div>
+    <div class="filter-button"><button class="btn btn-secondary" type="submit">Load class</button></div>
+  </form>
+  {% if not classes %}<p class="muted">No classes available. A teacher needs to be assigned to a class by the admin first.</p>{% endif %}
+</div>
+
+{# Step 2: the class register #}
+{% if ready %}
+<form method="post" class="content-card attendance-card">{% csrf_token %}
+  <input type="hidden" name="class_section" value="{{ selected_class.pk }}">
+  <input type="hidden" name="subject" value="{{ selected_subject.pk }}">
+  <input type="hidden" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+  <div class="section-heading">
+    <div><h2>Class register</h2><p class="muted">{{ selected_class.name }} · {{ selected_subject.name }} · {{ selected_date|date:"d M Y" }}</p></div>
+    <div class="attendance-actions">
+      <button type="button" class="btn btn-secondary btn-small" id="mark-all-present">Mark all present</button>
+      <button type="button" class="btn btn-secondary btn-small" id="mark-all-absent">Mark all absent</button>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Student</th><th>Roll number</th><th>Attendance status</th></tr></thead>
+    <tbody>
+    {% for s in students %}
+      <tr>
+        <td><div class="person-cell"><span class="avatar">{{ s.full_name|first|upper }}</span><strong>{{ s.full_name }}</strong></div></td>
+        <td>{{ s.roll_number }}</td>
+        <td><div class="status-options">
+          <label class="radio-pill present-option"><input type="radio" name="status_{{ s.id }}" value="P" {% if existing|get_item:s.id == 'P' %}checked{% endif %}> Present</label>
+          <label class="radio-pill absent-option"><input type="radio" name="status_{{ s.id }}" value="A" {% if existing|get_item:s.id == 'A' %}checked{% endif %}> Absent</label>
+        </div></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3" class="table-empty">There are no active students in this class.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="form-actions"><span class="muted">Students with no choice ticked are skipped.</span><button class="btn btn-primary" type="submit">Save attendance</button></div>
+</form>
+{% endif %}
+{% endblock %}

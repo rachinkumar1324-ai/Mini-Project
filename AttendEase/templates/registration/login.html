@@ -1,0 +1,31 @@
+{# login.html - the sign-in page (shown to people who are not signed in). #}
+{% extends "base.html" %}
+{% block title %}Sign in | AttendEase{% endblock %}
+{% block public_content %}
+<div class="login-wrap">
+  <div class="login-visual">
+    <div class="login-mark">A</div>
+    <h1>Attendance, made simple.</h1>
+    <p>Admin sets up the university, teachers record attendance, students view their own records.</p>
+    <div class="visual-stats">
+      <div><strong>01</strong><span>Record</span></div>
+      <div><strong>02</strong><span>Monitor</span></div>
+      <div><strong>03</strong><span>Improve</span></div>
+    </div>
+  </div>
+  <div class="login-panel">
+    <div class="eyebrow">WELCOME BACK</div>
+    <h2>Sign in to AttendEase</h2>
+    <p class="muted">Enter your AttendEase account details.</p>
+    {% if error %}<div class="message error">{{ error }}</div>{% endif %}
+    <form method="post" class="form-stack">{% csrf_token %}
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" autocomplete="current-password" required>
+      <button class="btn btn-primary btn-full" type="submit">Sign in <span>→</span></button>
+    </form>
+    <p class="hint">Accounts are created by the university admin. Forgot your password? Contact the university office.</p>
+  </div>
+</div>
+{% endblock %}

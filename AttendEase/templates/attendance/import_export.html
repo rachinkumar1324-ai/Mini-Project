@@ -1,0 +1,70 @@
+{# import_export.html - upload CSV files (import) and download CSV files (export). #}
+{% extends "base.html" %}
+{% block title %}Import / Export | AttendEase{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">DATA TOOLS</div><h1>Import / Export</h1><p class="muted">Every row is checked before saving. If any row is wrong, nothing is saved.</p></div>
+</div>
+
+{# Errors found in the uploaded file #}
+{% if import_errors %}
+<div class="content-card error-card">
+  <h2>Problems found in the CSV file</h2>
+  <ul class="error-list">{% for e in import_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% if more_errors %}<p class="muted">…and {{ more_errors }} more.</p>{% endif %}
+</div>
+{% endif %}
+
+<div class="grid-two">
+  {# ---- Import ---- #}
+  <div class="content-card">
+    <div class="section-heading"><div><h2>Import CSV</h2><p class="muted">Upload a CSV file using the documented template.</p></div></div>
+    {% if import_choices %}
+    <form method="post" enctype="multipart/form-data" class="form-stack">{% csrf_token %}
+      <label for="import_type">What are you importing?</label>
+      <select id="import_type" name="import_type">{% for key, label in import_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+      <label for="csv_file">Choose CSV file</label>
+      <input id="csv_file" type="file" name="csv_file" accept=".csv,text/csv" required>
+      <button class="btn btn-primary" type="submit">Import</button>
+    </form>
+    {% else %}
+    <p class="body-copy">Importing is not enabled for your role. Please contact the university admin.</p>
+    {% endif %}
+  </div>
+
+  {# ---- Export ---- #}
+  <div class="content-card">
+    <div class="section-heading"><div><h2>Export CSV</h2><p class="muted">Download records you are allowed to see.</p></div></div>
+    <p class="body-copy">Attendance export includes roll number, name, class, subject, date and status. For filtered exports, use the Export button on the Reports page.</p>
+    <div class="form-actions left">
+      <a class="btn btn-primary" href="{% url 'export_attendance' %}">↓ All attendance</a>
+      {% if is_admin %}
+      <a class="btn btn-secondary" href="{% url 'export_directory' 'students' %}">↓ Students</a>
+      <a class="btn btn-secondary" href="{% url 'export_directory' 'staff' %}">↓ Staff</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{# ---- Column documentation ---- #}
+{% if import_info %}
+<div class="content-card">
+  <h2>CSV templates</h2>
+  <p class="muted">Dates use YYYY-MM-DD. Attendance status: P, A, Present or Absent. Passwords need at least 8 characters.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Import</th><th>Required columns</th><th>Optional columns</th><th>Template</th></tr></thead>
+    <tbody>
+    {% for key, info in import_info %}
+      <tr>
+        <td><strong>{{ info.label }}</strong></td>
+        <td><code>{{ info.required|join:", " }}</code></td>
+        <td>{% if info.optional %}<code>{{ info.optional|join:", " }}</code>{% else %}-{% endif %}</td>
+        <td><a class="action-link" href="{% url 'download_template' key %}">↓ Download</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted">Attendance import matches roll_number and subject_code to existing records; an existing record for the same student, subject and date is corrected, not duplicated.{% if not is_admin %} You can only import for classes and subjects assigned to you.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}
